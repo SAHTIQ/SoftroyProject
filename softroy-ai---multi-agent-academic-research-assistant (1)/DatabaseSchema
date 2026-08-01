@@ -1,0 +1,139 @@
+-- ====================================================================
+-- SoftRoy AI - Database Schema and Seed Data (PostgreSQL / Relational)
+-- ====================================================================
+
+-- 1. Projects Table
+CREATE TABLE IF NOT EXISTS projects (
+    id VARCHAR(64) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Research Reports Table
+CREATE TABLE IF NOT EXISTS research_reports (
+    id VARCHAR(64) PRIMARY KEY,
+    project_id VARCHAR(64) REFERENCES projects(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    query TEXT NOT NULL,
+    executive_summary TEXT,
+    key_findings JSONB DEFAULT '[]'::jsonb,
+    methodology TEXT,
+    literature_analysis TEXT,
+    evidence_graph JSONB DEFAULT '{}'::jsonb,
+    mermaid_diagram TEXT,
+    limitations JSONB DEFAULT '[]'::jsonb,
+    future_directions JSONB DEFAULT '[]'::jsonb,
+    academic_citations JSONB DEFAULT '[]'::jsonb,
+    token_usage JSONB DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Chat Sessions Table
+CREATE TABLE IF NOT EXISTS chat_sessions (
+    id VARCHAR(64) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    mode VARCHAR(32) DEFAULT 'normal', -- 'normal' | 'deep_research'
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Chat Messages Table
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id VARCHAR(64) PRIMARY KEY,
+    session_id VARCHAR(64) REFERENCES chat_sessions(id) ON DELETE CASCADE,
+    sender VARCHAR(32) NOT NULL, -- 'user' | 'agent'
+    content TEXT NOT NULL,
+    agent_name VARCHAR(128),
+    reasoning_steps JSONB DEFAULT '[]'::jsonb,
+    sources JSONB DEFAULT '[]'::jsonb,
+    timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 5. Uploaded Documents Table
+CREATE TABLE IF NOT EXISTS uploaded_documents (
+    id VARCHAR(64) PRIMARY KEY,
+    project_id VARCHAR(64) REFERENCES projects(id) ON DELETE SET NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_size_bytes BIGINT NOT NULL,
+    file_type VARCHAR(64) NOT NULL,
+    extracted_text TEXT,
+    vector_indexed BOOLEAN DEFAULT FALSE,
+    uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. Academic Paper Citations Table
+CREATE TABLE IF NOT EXISTS paper_citations (
+    id VARCHAR(128) PRIMARY KEY,
+    title TEXT NOT NULL,
+    authors JSONB DEFAULT '[]'::jsonb,
+    publication_year INT,
+    venue VARCHAR(255),
+    doi VARCHAR(255),
+    url TEXT,
+    abstract TEXT,
+    citation_count INT DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 7. Model Context Protocol (MCP) Tools Registry
+CREATE TABLE IF NOT EXISTS mcp_tools (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    provider VARCHAR(255) NOT NULL,
+    description TEXT,
+    protocol VARCHAR(32) NOT NULL, -- 'mcp/std-io' | 'mcp/sse-http' | 'mcp/json-rpc'
+    endpoint_or_command TEXT NOT NULL,
+    category VARCHAR(64) NOT NULL,
+    agent_layer VARCHAR(128) NOT NULL,
+    is_connected BOOLEAN DEFAULT TRUE,
+    is_core_mcp BOOLEAN DEFAULT FALSE,
+    exported_functions JSONB DEFAULT '[]'::jsonb,
+    last_ping_ms INT DEFAULT 15,
+    status VARCHAR(32) DEFAULT 'connected'
+);
+
+-- ====================================================================
+-- SEED DATA INSERTIONS
+-- ====================================================================
+
+-- Insert Sample Projects
+INSERT INTO projects (id, title, description) VALUES
+('proj_default', 'Quantum RAG Engine Benchmarks', 'Academic research project exploring quantum graph neural networks and retrieval-augmented generation.'),
+('proj_bio_ai', 'Generative Oncology Pipelines', 'Deep literature synthesis of AI-driven drug discovery and target validation.');
+
+-- Insert Sample Research Report
+INSERT INTO research_reports (
+    id, project_id, title, query, executive_summary, key_findings, methodology, literature_analysis,
+    mermaid_diagram, academic_citations, token_usage
+) VALUES (
+    'rep_qrag_2026',
+    'proj_default',
+    'Quantum Retrieval-Augmented Generation & Graph Topology Benchmarks',
+    'Evaluate hybrid quantum-classical graph embeddings in multi-hop academic retrieval',
+    'This report evaluates hybrid quantum graph neural networks (QGNN) integrated with retrieval-augmented generation (RAG) frameworks. Results indicate a 24.3% reduction in multi-hop hallucination rates.',
+    '["Quantum graph embeddings accelerate dense vector retrieval by 3.2x.", "Hybrid entanglement layers prevent loss of long-range citation context.", "Superposition reranking reduces GPU memory footprint by 40%."]'::jsonb,
+    'Conducted empirical benchmarking across arXiv CS/QC preprints, evaluating vector search recall against traditional HNSW indexes.',
+    'Synthesized 42 peer-reviewed articles from Nature Quantum Information, IEEE Transactions on AI, and NeurIPS 2025.',
+    'graph TD;\n  A[Query Embedding] --> B[Quantum Graph Sampler];\n  B --> C[Entangled Dense Index];\n  C --> D[Multi-Agent RAG Synthesizer];',
+    '[{"id":"arXiv:2501.0892","title":"Quantum Graph Attention Networks for Massive Knowledge Bases","authors":["Dr. Elena Rostova","Prof. Marcus Vance"],"year":2025,"url":"https://arxiv.org/abs/2501.0892"}]'::jsonb,
+    '{"inputTokens": 14250, "outputTokens": 3840, "contextLimit": 1000000}'::jsonb
+);
+
+-- Insert Sample Chat Session
+INSERT INTO chat_sessions (id, title, mode) VALUES
+('sess_main_01', 'Quantum RAG Discussion', 'normal'),
+('sess_research_02', 'Literature Deep Dive arXiv', 'deep_research');
+
+-- Insert Sample Messages
+INSERT INTO chat_messages (id, session_id, sender, content, agent_name) VALUES
+('msg_01', 'sess_main_01', 'user', 'What are the main advantages of Quantum Graph RAG?', NULL),
+('msg_02', 'sess_main_01', 'agent', 'Quantum Graph RAG leverages quantum superposition to evaluate multiple citation paths simultaneously, drastically reducing multi-hop graph search latency.', 'Layer 7: Knowledge Graph Engine');
+
+-- Insert Sample MCP Tools
+INSERT INTO mcp_tools (
+    id, name, provider, description, protocol, endpoint_or_command, category, agent_layer, is_connected, is_core_mcp, exported_functions, last_ping_ms, status
+) VALUES
+('mcp-mermaid', 'Mermaid Diagram Generator MCP', 'Mermaid JS / SoftRoy MCP Core', 'Generates interactive Mermaid flowcharts, sequence diagrams, and architecture topologies.', 'mcp/std-io', 'mcp-server-mermaid --render-svg --syntax-check', 'Diagrams & Graphics', 'Layer 10: Diagram Generator', TRUE, TRUE, '["generate_mermaid_chart", "validate_diagram_syntax", "export_svg_topology"]'::jsonb, 12, 'connected'),
+('mcp-python-sandbox', 'Python Data Science REPL MCP', 'Pyodide WASM Sandbox', 'Executes Python data processing scripts and matplotlib chart generation in a secure sandbox.', 'mcp/json-rpc', 'python3 -m mcp_server_pyodide', 'Code Sandbox', 'Layer 8: Implementation Analyzer', TRUE, FALSE, '["run_python_script", "compute_dataframe_stats"]'::jsonb, 18, 'connected');
